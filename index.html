@@ -40,7 +40,7 @@ button{font:700 15px ui-monospace,monospace;border:2px solid #8dffb0;background:
 <div id="w"><canvas id="g"></canvas><canvas id="h"></canvas>
 <div id="k"><button id="bB">TURBO</button><button id="bM">MISSILE</button><button id="bG">CANNONE</button><button id="bF">FLARE</button></div>
 <button id="cv" aria-label="Ruota la visuale">⟳<br>VISTA</button>
-<div id="m"><h1 id="t">Cielo di Ferro</h1><p id="d">Trascina per pilotare, in giù per salire. VISTA ruota la telecamera (tocco: riallinea).<br>PC: frecce, Spazio, M, F, Maiusc; tasto destro o Q/E/R/X per la visuale, C riallinea.</p>
+<div id="m"><h1 id="t">Cielo di Ferro</h1><p id="d">Trascina per pilotare, in giù per salire. VISTA ruota la telecamera (tocco: riallinea).<br>PC: muovi il mouse per pilotare; Spazio o clic sinistro per sparare, F missile, Z flare, Maiusc turbo. Tieni premuto il tasto destro per zoomare; tieni C e muovi il mouse per la visuale libera. Q/E/R/X ruotano la visuale.</p>
 <div class="row"><button id="go">PLAY</button><button id="bS">SQUAD</button><button id="bA">AIRCRAFT SELECTION</button></div>
 <div id="sq" class="row" hidden><button data-f="USA">★ USA</button><button data-f="RUSSIA">★ RUSSIA</button></div>
 <div id="ac" hidden><div class="row"><button id="prev">‹</button><b id="pn"></b><button id="next">›</button></div><div id="ps"></div></div></div></div>
@@ -215,7 +215,7 @@ function end(why){on=false;$('t').textContent=why;$('d').textContent='Punteggio 
 function hurt(n){hp-=n;if(hp<=0){boom(P.position,8);end('Abbattuto')}}
 function hit(f,n){f.hp-=n;if(f.hp<=0&&!f.dead){f.dead=true;score+=100;boom(f.o.position,9);S.remove(f.o)}}
 const hold=(id,k)=>{const b=$(id);b.onpointerdown=e=>{e.stopPropagation();b.setPointerCapture(e.pointerId);K[k]=1};b.onpointerup=b.onpointercancel=()=>K[k]=0};
-hold('bG',' ');hold('bM','m');hold('bB','Shift');hold('bF','f');
+hold('bG',' ');hold('bM','m');hold('bB','Shift');hold('bF','z');
 onkeydown=e=>{K[e.key]=1;if(on)e.preventDefault()};onkeyup=e=>K[e.key]=0;
 $('g').onpointerdown=e=>{from={x:e.clientX,y:e.clientY,id:e.pointerId};$('g').setPointerCapture(e.pointerId)};
 $('g').onpointermove=e=>{if(from&&e.pointerId==from.id){stick.x=Math.max(-1,Math.min(1,(e.clientX-from.x)/60));stick.y=Math.max(-1,Math.min(1,(e.clientY-from.y)/60))}};
@@ -233,7 +233,7 @@ let best=null,ba=.35;for(const f of foes){const v=f.o.position.clone().sub(P.pos
 if(best!==target){target=best;lock=0}if(target)lock=Math.min(1,lock+d);
 cool-=d;mcool-=d;msgT-=d;
 if(K[' ']&&cool<=0){cool=.1;shoot(P,F,600,false,false)}
-if((K.m||K.M)&&mcool<=0&&lock>=1){mcool=2.5;shoot(P,F,320,false,true)}
+if((K.f||K.F||K.m||K.M)&&mcool<=0&&lock>=1){mcool=2.5;shoot(P,F,320,false,true)}
 ai(d);
 for(const s of shots){s.t-=d;if(s.tg&&!s.tg.dead){s.d.lerp(s.tg.o.position.clone().sub(s.o.position).normalize(),1-Math.exp(-(s.enemy?1.6:7)*Math.min(1,s.age/.6)*d)).normalize();s.o.lookAt(s.o.position.clone().add(s.d))}
 const step=s.v*d,line=new T.Line3(s.o.position.clone(),s.o.position.clone().addScaledVector(s.d,step));s.o.position.copy(line.end);
@@ -320,7 +320,7 @@ function jetfx(d,now){if(!on)return;const ix=Math.max(-1,Math.min(1,stick.x+(K.A
 bankV+=((-ix*.45-bank)*30-bankV*8)*d;bank+=bankV*d;noseV+=((iy*.14-nose)*30-noseV*8)*d;nose+=noseV*d;turn+=(Math.max(Math.abs(ix),Math.abs(iy))-turn)*(1-Math.exp(-5*d));
 const sh=.02+boost*.05+turn*.03;body.rotation.set(nose+Math.sin(t*23)*sh*.08,0,bank+Math.sin(t*17)*sh*.12);body.position.set(Math.sin(t*19)*sh,Math.sin(t*27)*sh,0);
 model.userData.flames.forEach((e,i)=>e.scale.set(1+boost*.2,1+boost*.2,.7+boost*1.3+Math.random()*.2+i*.02));
-C.rotateZ((roll+bank)*.18);const fov=70+boost*9;if(Math.abs(C.fov-fov)>.05){C.fov+=(fov-C.fov)*(1-Math.exp(-4*d));C.updateProjectionMatrix()}
+C.rotateZ((roll+bank)*.18);const fov=(K.zoom?38:70)+boost*9;if(Math.abs(C.fov-fov)>.05){C.fov+=(fov-C.fov)*(1-Math.exp(-4*d));C.updateProjectionMatrix()}
 P.updateMatrixWorld(true);if(lastP.distanceTo(P.position)>60)trails.forEach(r=>r.pts.length=0);lastP.copy(P.position);
 const k=Math.max(0,Math.min(1,(turn-.45)*2));
 for(const r of trails){r.pts.unshift({p:body.localToWorld(new V(Math.sign(r.x)*model.userData.tip[0],.05,model.userData.tip[1])),k});if(r.pts.length>r.N)r.pts.pop();const a=r.q.attributes.position,c=r.q.attributes.color;
@@ -390,7 +390,7 @@ const live=shots.filter(s=>s.enemy&&s.mis).length;
 if(misCd<=0&&live<(wave>2?2:1)&&dist>220&&dist<850&&aim<.45){f.lk+=d;if(f.lk>1.8){f.lk=0;misCd=Math.max(5,10-wave);shoot(o,fwd(o),190,true,true)}}else f.lk=Math.max(0,f.lk-d*2);
 if(dist<12){hit(f,9);hurt(30)}}}
 function flare(){if(!on||flareCd>0)return;flareCd=8;flareQueue=10;for(const f of foes)f.lk=0}
-function warUpdate(d){const b=$('bF');if(on){if(K.f||K.F)flare();flareCd-=d;flareT-=d;const txt=flareCd>0?'FLARE '+Math.ceil(flareCd):'FLARE';if(b.textContent!==txt){b.textContent=txt;b.style.opacity=flareCd>0?.5:1}
+function warUpdate(d){const b=$('bF');if(on){if(K.z||K.Z)flare();flareCd-=d;flareT-=d;const txt=flareCd>0?'FLARE '+Math.ceil(flareCd):'FLARE';if(b.textContent!==txt){b.textContent=txt;b.style.opacity=flareCd>0?.5:1}
 if(flareQueue>0&&flareT<=0){flareQueue--;flareT=.07;const s=flareQueue%2?1:-1,F=fwd(P),r=new V(-F.z,0,F.x).normalize();const fl={o:{position:P.position.clone().addScaledVector(F,-4)},v:F.multiplyScalar(spd*.45).addScaledVector(r,s*(20+Math.random()*25)).add(new V(0,-8-Math.random()*20,0)),t:3};flares.push(fl)}
 for(const fl of flares){fl.t-=d;fl.v.y-=22*d;fl.v.multiplyScalar(Math.exp(-.5*d));fl.o.position.addScaledVector(fl.v,d);const p=fl.o.position;fire.emit(p,ZERO,.09,7,4,0xffffff,0xffa030,1);fire.emit(p,rnd(10),.4,1.8,.3,0xffe090,0xff4a10,1);if(Math.random()<.5)smoke.emit(p,rnd(3),1.8,2,9,0xfff0e0,0x8a8d92,.4,1)}
 for(const s of shots)if(s.enemy&&s.mis&&s.tg&&s.tg.o===P&&flares.length&&!s.tried){s.tried=true;if(Math.random()<.85)s.tg=flares[flares.length-1]}
@@ -406,10 +406,10 @@ const p=(inc?inc.o:lk.o).position,x=p.x-P.position.x,z=p.z-P.position.z,an=Math.
 if(performance.now()%(inc?300:600)<(inc?200:420)){H.save();H.fillStyle=H.strokeStyle=col;H.textAlign='center';H.font='900 20px ui-monospace,monospace';H.fillText(inc?'MISSILE IN ARRIVO '+Math.round(p.distanceTo(P.position))+'m':'AGGANCIO / LOCK',W/2,Hh*.2);
 H.translate(W/2,Hh/2);H.rotate(an);const R0=Math.min(W,Hh)*.36;H.beginPath();H.moveTo(R0+22,0);H.lineTo(R0,-13);H.lineTo(R0,13);H.fill();H.lineWidth=4;H.beginPath();H.arc(0,0,R0-7,-.35,.35);H.stroke();H.restore()}}
 /* ---- telecamera orbitale ---- */
-const cam={ty:0,tp:0,y:0,p:0},camBase=new V();let camDrag=null;
+const cam={ty:0,tp:0,y:0,p:0},camBase=new V();
 const camTurn=(dx,dy)=>{cam.ty-=dx*.012;cam.tp=Math.max(-.7,Math.min(1.1,cam.tp+dy*.008))};
 const camHome=()=>{cam.ty=Math.round(cam.y/6.2832)*6.2832;cam.tp=0};
-function camUpdate(d,F){cam.ty+=((K.q||K.Q||0)-(K.e||K.E||0))*2*d;cam.tp=Math.max(-.7,Math.min(1.1,cam.tp+((K.r||K.R||0)-(K.x||K.X||0))*1.2*d));if(K.c||K.C)camHome();
+function camUpdate(d,F){cam.ty+=((K.q||K.Q||0)-(K.e||K.E||0))*2*d;cam.tp=Math.max(-.7,Math.min(1.1,cam.tp+((K.r||K.R||0)-(K.x||K.X||0))*1.2*d));
 const k=1-Math.exp(-10*d);cam.y+=(cam.ty-cam.y)*k;cam.p+=(cam.tp-cam.p)*k;
 const want=P.position.clone().addScaledVector(F,-34).add(new V(0,9,0));if(camBase.distanceTo(P.position)>200)camBase.copy(want);camBase.lerp(want,1-Math.exp(-8*d));
 const off=camBase.clone().sub(P.position),right=new V(-F.z,0,F.x).normalize();off.applyAxisAngle(right,-cam.p).applyAxisAngle(new V(0,1,0),cam.y);
@@ -418,10 +418,13 @@ const w=Math.min(1,(1-Math.cos(cam.y))*3+Math.abs(cam.p)*2);C.lookAt(P.position.
 {const pad=$('cv');let last,moved;pad.onpointerdown=e=>{e.stopPropagation();pad.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY];moved=0};
 pad.onpointermove=e=>{if(!last)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);last=[e.clientX,e.clientY];camTurn(dx*1.4,dy*1.4)};
 pad.onpointerup=()=>{if(last&&moved<8)camHome();last=null};pad.onpointercancel=()=>last=null;
-const g=$('g'),down=g.onpointerdown,move=g.onpointermove,up=g.onpointerup;g.oncontextmenu=e=>e.preventDefault();
-g.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button!==0){camDrag=[e.clientX,e.clientY,e.pointerId];g.setPointerCapture(e.pointerId)}else down(e)};
-g.onpointermove=e=>{if(camDrag&&e.pointerId===camDrag[2]){camTurn(e.clientX-camDrag[0],e.clientY-camDrag[1]);camDrag[0]=e.clientX;camDrag[1]=e.clientY}else move(e)};
-g.onpointerup=g.onpointercancel=e=>{camDrag=null;up(e)}}
+const g=$('g'),down=g.onpointerdown,move=g.onpointermove,up=g.onpointerup;let mouseX=null,mouseY=null;g.oncontextmenu=e=>e.preventDefault();
+g.onpointerdown=e=>{if(e.pointerType==='mouse'){if(e.button===0)K[' ']=1;if(e.button===2)K.zoom=1;return}down(e)};
+g.onpointermove=e=>{if(e.pointerType==='mouse'){if(K.c||K.C){if(mouseX!==null)camTurn((e.clientX-mouseX)*1.4,(e.clientY-mouseY)*1.4);stick.x=stick.y=0}else if(on){const r=g.getBoundingClientRect();stick.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width/2)));stick.y=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/(r.height/2)))}else stick.x=stick.y=0;mouseX=e.clientX;mouseY=e.clientY;return}move(e)};
+g.onpointerup=e=>{if(e.pointerType==='mouse')return;up(e)};
+g.onpointercancel=e=>{if(e.pointerType==='mouse')return;up(e)};
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){if(e.button===0)K[' ']=0;if(e.button===2)K.zoom=0}});
+addEventListener('pointercancel',e=>{if(e.pointerType==='mouse')K[' ']=K.zoom=0})}
 /* ---- flotta ---- */
 const cv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new T.CanvasTexture(c);t.anisotropy=8;return t};
 function paint(base,camo,cell){return cv(512,512,x=>{x.fillStyle=base;x.fillRect(0,0,512,512);const r=Math.random;
@@ -534,7 +537,7 @@ const prog=Object.assign({xp:0,kills:0,sorties:0,wave:1,best:0},load('cdf-progre
 const EN=[['MISSILE IN ARRIVO','INCOMING MISSILE'],['AGGANCIO / LOCK','ENEMY LOCK'],['Sei precipitato in mare','You crashed into the sea'],['Ti sei schiantato','You crashed'],['Abbattuto','Shot down'],['Cannone 25 mm, missili interni','25 mm cannon, internal missiles'],['Cannone 20 mm, missili a lungo raggio','20 mm cannon, long-range missiles'],['Cannone 30 mm, missili aria-suolo','30 mm cannon, air-to-ground missiles'],['Cannone 30 mm, missili interni','30 mm cannon, internal missiles'],['Cannone 30 mm, razzi','30 mm cannon, rockets'],['Missili a lungo raggio','Long-range missiles'],['Velocità','Speed'],['Manovrabilità','Agility'],['Armi','Weapons'],['Punteggio','Score'],['ondata','wave'],['ONDATA','WAVE'],['LIVELLO','LEVEL'],['SCUDO','SHIELD'],['RICARICA','RELOAD'],['PRONTO','READY'],['PRONTI','READY'],['VEL','SPD'],['CANNONE','GUN'],['VISTA','VIEW'],['Riprendi','Resume'],['Riavvia','Restart'],['PAUSA','PAUSED']];
 const tr=s=>lang==='en'?EN.reduce((a,[i,e])=>a.split(i).join(e),s):s;
 const fill=H.fillText.bind(H);H.fillText=(s,...a)=>fill(tr(String(s)),...a);
-const HELP={it:$('d').innerHTML,en:'Drag to fly, pull down to climb. VIEW rotates the camera (tap to reset).<br>PC: arrows, Space, M, F, Shift; right button or Q/E/R/X for the view, C resets.'};
+const HELP={it:$('d').innerHTML,en:'Drag to fly, pull down to climb. VIEW rotates the camera (tap to reset).<br>PC: move the mouse to fly; Space or left mouse to fire, F missile, Z flare, Shift turbo. Hold right mouse to zoom; hold C and move the mouse for free camera. Q/E/R/X also move the view. Arrow keys remain available.'};
 let psIT='',endIT=null;
 function applyLang(){document.documentElement.lang=lang;$('lang').textContent=lang==='it'?'EN':'IT';
 for(const[id,s]of[['ph','PAUSA'],['pR','Riprendi'],['pS','Riavvia'],['bG','CANNONE']])$(id).textContent=tr(s);
@@ -547,7 +550,7 @@ function renderProg(){const l=level(),lo=250*(l-1)**2,hi=250*l*l,en=lang==='en',
 $('prog').innerHTML=`<b>${en?'LEVEL':'LIVELLO'} ${l}</b> · ${prog.xp}/${hi} XP<i><b style="width:${(prog.xp-lo)/(hi-lo)*100}%"></b></i>${en?'Kills':'Abbattimenti'} ${prog.kills} · ${en?'Sorties':'Missioni'} ${prog.sorties} · ${en?'Best':'Record'} ${prog.best}<br>${got.join(' · ')||(en?'No badges yet':'Nessun badge')} (${got.length}/${BADGES.length})`}
 function award(xp){const before=level();prog.xp+=xp;prog.best=Math.max(prog.best,score);prog.wave=Math.max(prog.wave,wave);if(level()>before){msg='LIVELLO '+level();msgT=2}store('cdf-progress',prog)}
 /* pausa */
-function pause(v){if(v&&(!on||paused))return;paused=v;$('pm').hidden=!v;for(const k in K)K[k]=0;stick.x=stick.y=0;from=null;camDrag=null}
+function pause(v){if(v&&(!on||paused))return;paused=v;$('pm').hidden=!v;for(const k in K)K[k]=0;stick.x=stick.y=0;from=null}
 $('pz').onclick=()=>pause(true);$('pR').onclick=()=>pause(false);
 $('pS').onclick=()=>{pause(false);on=false;hangar();$('go').onclick()};
 $('pQ').onclick=()=>{pause(false);on=false;endIT=null;hangar();openPanel();$('t').textContent='Cielo di Ferro';$('go').textContent='PLAY';applyLang()};
