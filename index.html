@@ -71,7 +71,8 @@ gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,am);
 const sky=new T.Mesh(new T.SphereGeometry(5000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
 vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 fragmentShader:atm+'varying vec3 vD;void main(){vec3 d=normalize(vD);gl_FragColor=vec4(skyCol(d),1.);}'}));sky.frustumCulled=false;sky.renderOrder=-1;S.add(sky);
-let W,Hh;function size(){W=$('w').clientWidth;Hh=$('w').clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,1.3));R.setSize(W,Hh);$('h').width=W;$('h').height=Hh;C.aspect=W/Hh;C.updateProjectionMatrix()}addEventListener('resize',size);size();
+const reducedQuality=/Android/i.test(navigator.userAgent)&&((navigator.deviceMemory??4)<=4||(navigator.hardwareConcurrency??4)<=4);
+let W,Hh;function size(){W=$('w').clientWidth;Hh=$('w').clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,reducedQuality ? .9 : 1.3));R.setSize(W,Hh);$('h').width=W;$('h').height=Hh;C.aspect=W/Hh;C.updateProjectionMatrix()}addEventListener('resize',size);size();
 const mat=(c,me=.9,ro=.32)=>new T.MeshStandardMaterial({color:c,metalness:me,roughness:ro,flatShading:true,side:T.DoubleSide});
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
 const es=new T.Scene(),dome=new T.SphereGeometry(100,24,16),dp=dome.attributes.position,dc=[];
@@ -273,11 +274,11 @@ if(msgT>0)txt(msg,W/2,Hh*.3,18,'#fff','center')}
 const nd=new Uint8Array(256*256*4);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4;nd[i]=hash(x,y)*255;nd[i+1]=hash((x-37)&255,(y-17)&255)*255;nd[i+3]=255}
 const ntex=new T.DataTexture(nd,256,256,T.RGBAFormat);ntex.wrapS=ntex.wrapT=T.RepeatWrapping;ntex.magFilter=ntex.minFilter=T.LinearFilter;ntex.needsUpdate=true;
 const rt=new T.WebGLRenderTarget(1,1);rt.depthTexture=new T.DepthTexture();rt.depthTexture.type=T.UnsignedIntType;
-const U={tC:{value:rt.texture},tD:{value:rt.depthTexture},tN:{value:ntex},iP:{value:C.projectionMatrixInverse},cW:{value:C.matrixWorld},uT:clock,pVP:{value:new T.Matrix4()},uK:{value:0},uB:{value:0},uN:{value:new T.Vector3()}};
+const U={tC:{value:rt.texture},tD:{value:rt.depthTexture},tN:{value:ntex},iP:{value:C.projectionMatrixInverse},cW:{value:C.matrixWorld},uT:clock,pVP:{value:new T.Matrix4()},uK:{value:0},uB:{value:0},uN:{value:new T.Vector3()},uCloudSteps:{value:reducedQuality?16:32}};
 const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,
 vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-fragmentShader:atm+`uniform sampler2D tC,tD,tN;uniform mat4 iP,cW;uniform float uT,uK,uB;uniform mat4 pVP;uniform vec3 uN;varying vec2 vU;
+fragmentShader:atm+`uniform sampler2D tC,tD,tN;uniform mat4 iP,cW;uniform float uT,uK,uB,uCloudSteps;uniform mat4 pVP;uniform vec3 uN;varying vec2 vU;
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 uv=i.xy+vec2(37.,17.)*i.z+f.xy;vec2 rg=texture2D(tN,(uv+.5)/256.).yx;return mix(rg.x,rg.y,f.z);}
 float dens(vec3 p){float h=(p.y-650.)/280.;if(h<0.||h>1.)return 0.;vec3 q=(p+vec3(uT*12.,0.,uT*5.))/230.;
 float n=noise(q)*.55+noise(q*2.3)*.28+noise(q*5.1)*.12+noise(q*11.)*.05;
@@ -293,9 +294,9 @@ vec3 ro=cW[3].xyz,rd=normalize(mat3(cW)*v.xyz);float maxT=z>.99999?6000.:length(
 float dy=abs(rd.y)<.001?.001:rd.y,a=(650.-ro.y)/dy,b=(930.-ro.y)/dy;
 float t0=max(min(a,b),0.),t1=min(min(max(a,b),maxT),min(t0+2200.,6000.));
 float tr=1.;vec3 acc=vec3(0.);
-if(t1>t0){float st=(t1-t0)/32.,t=t0+st*fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5);
+if(t1>t0){float st=(t1-t0)/uCloudSteps,t=t0+st*fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5);
 vec3 L=normalize(vec3(-.45,.17,-.87));float silver=pow(max(dot(rd,L),0.),6.);
-for(int i=0;i<32;i++){if(t>=t1||tr<.03)break;vec3 p=ro+rd*t;float d=dens(p);
+for(int i=0;i<32;i++){if(float(i)>=uCloudSteps||t>=t1||tr<.03)break;vec3 p=ro+rd*t;float d=dens(p);
 if(d>.01){float light=exp(-(dens(p+L*45.)+dens(p+L*120.))*1.6);
 vec3 c=mix(vec3(.45,.54,.68),vec3(1.,.93,.82),light)+silver*light*.35;
 c=mix(c,skyCol(normalize(vec3(rd.x,.03,rd.z))),1.-exp(-t*.00028));
