@@ -460,8 +460,7 @@ K.loft([[-10,.03,.03,.03],[-7.5,.65,.45,.35],[-4.5,1.25,.85,.7],[-1,2,1,.9],[3,1
 both(s=>{K.loft([[-3.6,.45,.45,.5],[-1,.7,.55,.7],[3,.35,.35,.4]],s*1.6);const d=new T.Mesh(new T.CircleGeometry(.4,16),mat(0x0c0d10,.4,.8));d.rotation.y=Math.PI;d.position.set(s*1.6,0,-3.62);g.add(d)});
 K.wing([[1.7,-2.2],[6,1.4],[6,2.8],[1.8,3.7]],.05);K.wing([[1.3,3.8],[4,6],[4,7],[2.1,7.4],[1.2,6]]);K.fin([[0,2.2],[3,5],[3,6.2],[0,5.6]],1.35,.5,.5);engines(g,[[0,0,6.4]],.65);const k=usMark(true);
 both(s=>{decal(g,k,2.6,1.3,s*3.6,.13,1.9,0,true);decal(g,word('USAF','#3c434b'),2.4,.6,s*2.14,.15,.6,s*Math.PI/2)});g.userData.tip=[6,2.2];return g},
-f14(){if(wolfpackF14){const g=wolfpackF14.clone(true);g.userData={flames:[],tip:[8.2,3.4]};return g}
-const K=kit(paint('#c5ccd2')),g=K.g,red=mat(0xb31f2a,.3,.5);
+f14(){const K=kit(paint('#c5ccd2')),g=K.g,red=mat(0xb31f2a,.3,.5);
 K.loft([[-10,.05,.05,.05],[-7,.8,.7,.6],[-3,1.1,.9,.7],[2,1.1,.7,.5],[6,.5,.3,.3]]);K.glass([[-7,.05,.1,0,.6],[-5.5,.55,.8,0,.6],[-2.5,.5,.7,0,.7],[-1,.1,.2,0,.8]]);
 both(s=>K.loft([[-3.5,.7,.6,.6],[2,.85,.7,.7],[6,.65,.65,.65]],s*1.7));K.wing([[.8,-5],[2.6,-1],[2.6,4],[.8,4]],.15);K.wing([[2.4,-1],[8.2,2.6],[8.2,4],[2.6,2.4]],.1);K.wing([[2,4],[4.6,6.6],[4.6,7.6],[2,6.8]]);
 K.fin([[.4,2],[3.6,5],[3.6,6.4],[.4,6]],1.75,.2,.06);K.fin([[2.6,4.1],[3.65,5],[3.65,6.4],[2.6,6.35]],1.77,.21,.06,red);engines(g,[[-1.7,0,6.6],[1.7,0,6.6]],.6);
@@ -493,45 +492,6 @@ both(s=>{K.loft([[-2.2,.48,.48,.48,-.28],[-1,.66,.62,.66,-.28],[2,.66,.6,.66,-.2
 K.loft([[.2,.04,.04,.04,.6],[.9,.2,.2,.2,.6],[2,.18,.18,.18,.6],[2.8,.04,.04,.04,.6]],s*7.6)});
 K.wing([[.5,-1.8],[7.6,.6],[7.6,2.1],[.5,2.4]],.25,.05);K.wing([[0,5.2],[3.4,6.5],[3.4,7.5],[0,7.5]],.3);K.fin([[0,3.8],[3.2,6.6],[3.2,7.9],[0,7.7]],0,.45,0);
 engines(g,[[-1.15,-.2,5.6],[1.15,-.2,5.6]],.38);both(s=>{decal(g,red,1.6,1.6,s*5,.62,.9,0,true);decal(g,word('08','#d41620',1),1.8,.45,s*.68,-.1,-6.3,s*(Math.PI/2+.1));decal(g,red,1.1,1.1,s*.1,2.5,6.8,s*Math.PI/2)});g.userData.tip=[7.6,1.6];return g}};
-let wolfpackF14=null,lobbyF14=null;
-async function loadWolfpackF14(){
- try{
-  const buf=await(await fetch('assets/F-14_Wolfpack_dettagliato.glb')).arrayBuffer(),dv=new DataView(buf);
-  if(dv.getUint32(0,true)!==0x46546C67)throw Error('Formato GLB non valido');
-  let json={},binary=null,binaryOffset=0,off=12;
-  while(off<buf.byteLength){const n=dv.getUint32(off,true),t=dv.getUint32(off+4,true),p=off+8;if(t===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,p,n)));if(t===0x004E4942){binary=new Uint8Array(buf,p,n);binaryOffset=p}off+=8+n}
-  if(!binary)throw Error('Dati binari assenti');
-  const root=new T.Group();
-  const accessor=(i)=>{
-   const a=json.accessors[i],v=json.bufferViews[a.bufferView],base=binaryOffset+(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||({SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type]*({5126:4,5123:2,5121:1}[a.componentType]||1));
-   return{a,v,base,stride};
-  };
-  for(const mesh of json.meshes||[]){
-   for(const prim of mesh.primitives){
-    if(!prim.attributes.POSITION)continue;
-    const pa=accessor(prim.attributes.POSITION),na=prim.attributes.NORMAL===undefined?null:accessor(prim.attributes.NORMAL),ca=prim.attributes.COLOR_0===undefined?null:accessor(prim.attributes.COLOR_0);
-    const pos=new Float32Array(pa.a.count*3),nor=na?new Float32Array(na.a.count*3):null,col=ca?new Float32Array(ca.a.count*4):null;
-    for(let i=0;i<pa.a.count;i++){
-     const q=pa.base+i*pa.stride;pos[i*3]=dv.getFloat32(q,true);pos[i*3+1]=dv.getFloat32(q+4,true);pos[i*3+2]=dv.getFloat32(q+8,true);
-     if(nor){const n=na.base+i*na.stride;nor[i*3]=dv.getFloat32(n,true);nor[i*3+1]=dv.getFloat32(n+4,true);nor[i*3+2]=dv.getFloat32(n+8,true)}
-     if(col){const c=ca.base+i*ca.stride;if(ca.a.componentType===5126){col[i*4]=dv.getFloat32(c,true);col[i*4+1]=dv.getFloat32(c+4,true);col[i*4+2]=dv.getFloat32(c+8,true);col[i*4+3]=ca.a.type==='VEC4'?dv.getFloat32(c+12,true):1}else if(ca.a.componentType===5121){col[i*4]=dv.getUint8(c)/255;col[i*4+1]=dv.getUint8(c+1)/255;col[i*4+2]=dv.getUint8(c+2)/255;col[i*4+3]=dv.getUint8(c+3)/255}}
-    }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));if(nor)geo.setAttribute('normal',new T.BufferAttribute(nor,3));if(col)geo.setAttribute('color',new T.BufferAttribute(col,4));geo.computeBoundingSphere();
-    const matInfo=json.materials?.[prim.material||0],blend=matInfo?.alphaMode==='BLEND';
-    const mat=col?new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.55,transparent:blend,opacity:blend?.72:1,side:matInfo?.doubleSided?T.DoubleSide:T.FrontSide}):new T.MeshStandardMaterial({color:0xb9c2c8,metalness:.55,roughness:.45,side:matInfo?.doubleSided?T.DoubleSide:T.FrontSide});
-    root.add(new T.Mesh(geo,mat));
-   }
-  }
-  root.rotation.y=Math.PI/2;
-  root.updateMatrixWorld(true);
-  const box=new T.Box3().setFromObject(root),size=new T.Vector3(),center=new T.Vector3();box.getSize(size);box.getCenter(center);
-  const scale=18/Math.max(size.x,size.y,size.z);root.scale.setScalar(scale);root.position.copy(center).multiplyScalar(-scale);root.updateMatrixWorld(true);
-  root.userData={flames:[],tip:[8.2,3.4]};
-  wolfpackF14=root;cache.f14=root;templates.f14=root.clone(true);
-  if(model&&FLEET[side][idx][0]==='f14'){body.remove(model);model=root.clone(true);model.userData={flames:[],tip:[8.2,3.4]};body.add(model)}
-  if(lobbyF14){LS.remove(lobbyF14);lobbyF14=root.clone(true);LS.add(lobbyF14)}
- }catch(e){console.warn('Modello F-14 esterno non disponibile, uso fallback procedurale.',e)}
-}
 const FLEET={USA:[['f35','F-35 Lightning II',4,4,'Cannone 25 mm, missili interni'],['f14','F-14 Tomcat',5,3,'Cannone 20 mm, missili a lungo raggio'],['a10','A-10 Thunderbolt II',2,3,'Cannone 30 mm, missili aria-suolo']],
 RUSSIA:[['su57','Su-57 Felon',5,5,'Cannone 30 mm, missili interni'],['mig25','MiG-25 Foxbat',5,2,'Missili a lungo raggio'],['su25','Su-25 Frogfoot',2,3,'Cannone 30 mm, razzi']]};
 let side='USA',idx=0,model;const cache={};
@@ -547,7 +507,6 @@ $('bS').onclick=()=>openPanel('sq');$('bA').onclick=()=>{openPanel('ac');pick()}
 for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{side=b.dataset.f;idx=0;pick();openPanel('ac')};
 $('prev').onclick=()=>{idx=(idx+2)%3;pick()};$('next').onclick=()=>{idx=(idx+1)%3;pick()};
 $('go').onclick=()=>{C.clearViewOffset();C.fov=70;C.updateProjectionMatrix();dust.visible=true;$('k').style.display='';$('cv').style.display='';openPanel();reset()};
-loadWolfpackF14();
 pick();hangar();
 /* ---- modulo rimessa: scenario hangar nel menu ---- */
 const rimessa=new T.Group();S.add(rimessa);
@@ -741,7 +700,7 @@ function ambiente(inHangar){rimessa.visible=inHangar;for(const[l,i]of hangarLigh
 const LS=new T.Scene(),LC=new T.PerspectiveCamera(48,1,1,6000);LS.fog=S.fog;LS.environment=S.environment;
 LS.add(new T.HemisphereLight(0xffffff,0x33475a,.85));{const l=new T.DirectionalLight(0xffc98a,1.2);l.position.copy(sun.position);LS.add(l)}
 const lSky=sky.clone(),lSea=sea.clone();lSea.position.set(0,0,0);LS.add(lSky,lSea);
-const jetL=BUILD.f14();LS.add(jetL);jetL.rotation.order='YXZ';lobbyF14=jetL;
+const jetL=BUILD.f14();LS.add(jetL);jetL.rotation.order='YXZ';
 {const deck=tex(256,1024,x=>{x.fillStyle='#3b3f44';x.fillRect(0,0,256,1024);grain(x,256,1024,6000,.18);x.fillStyle='#e8e4d8';x.fillRect(8,0,4,1024);x.fillRect(244,0,4,1024);for(let y=0;y<1024;y+=60)x.fillRect(126,y,4,34);x.fillStyle='#e0b020';x.fillRect(96,0,3,800);x.fillRect(158,0,3,800);x.fillStyle='rgba(0,0,0,.35)';for(const u of[106,142])x.fillRect(u,300,7,600);x.fillStyle='#e8e4d8';x.font='900 80px system-ui';x.fillText('71',80,990)});
 const hull=std({color:0x59636d,metalness:.5,roughness:.6}),dark=std({color:0x262b31,roughness:.8}),glass=std({color:0x8fd0ff,metalness:.9,roughness:.1});
 box(LS,34,4,190,hull,0,9,-10);put(LS,new T.PlaneGeometry(34,190),std({map:deck,roughness:.75,metalness:.15}),0,11.05,-10).rotation.x=-Math.PI/2;
